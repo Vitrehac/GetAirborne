@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+
+{% block body %}
+    <div class="container py-5" style="max-width: 720px;">
+        <div class="mb-4">
+            <h1>Profile</h1>
+            <p class="text-muted mb-0">{{ email }}</p>
+        </div>
+
+        {% if password_updated %}
+            <div class="alert alert-success" role="alert">Password updated successfully.</div>
+        {% endif %}
+
+        <!-- Password changes require the existing password as an identity check. -->
+        <section class="card mb-4">
+            <h2 class="h4 text-light">Change password</h2>
+            <form action="/profile/password" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="current-password">Current password</label>
+                    <input class="form-control" id="current-password" type="password" name="current_password" required autocomplete="current-password">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="new-password">New password</label>
+                    <input class="form-control" id="new-password" type="password" name="new_password" required autocomplete="new-password">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="password-confirmation">Confirm new password</label>
+                    <input class="form-control" id="password-confirmation" type="password" name="confirmation" required autocomplete="new-password">
+                </div>
+                <button class="btn btn-primary" type="submit">Update password</button>
+            </form>
+        </section>
+
+        <!-- Account removal requires both the password and typed confirmation. -->
+        <section class="card border-danger">
+            <h2 class="h4 text-danger">Remove account</h2>
+            <p class="text-muted">This permanently removes your account, watchlist, and saved price history.</p>
+            <form action="/profile/delete" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="delete-password">Current password</label>
+                    <input class="form-control" id="delete-password" type="password" name="current_password" required autocomplete="current-password">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="delete-confirmation">Type DELETE to confirm</label>
+                    <input class="form-control" id="delete-confirmation" type="text" name="confirmation" required autocomplete="off">
+                </div>
+                <button class="btn btn-outline-danger" type="submit">Remove account</button>
+            </form>
+        </section>
+    </div>
+{% endblock %}

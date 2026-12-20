@@ -1,0 +1,706 @@
+{% extends "layout.html" %}
+
+<!-- Temporarily vibecoded design with AI -->
+{% block body %}
+  <style>
+    /* Continuous dual-slider container */
+    .dual-slider-container {
+      position: relative;
+      height: 28px;
+      margin: 8px 0;
+    }
+
+    /* Single shared track with highlight between thumbs */
+    .dual-slider-track {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 6px;
+      transform: translateY(-50%);
+      border-radius: 3px;
+      background: linear-gradient(
+        to right,
+        #e9ecef 0%,
+        #e9ecef var(--min-percent, 0%),
+        #0d6efd var(--min-percent, 0%),
+        #0d6efd var(--max-percent, 100%),
+        #e9ecef var(--max-percent, 100%),
+        #e9ecef 100%
+      );
+      z-index: 1;
+    }
+
+    /* Transparent overlapping range inputs */
+    .dual-slider-container input[type="range"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: none;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+      z-index: 2;
+    }
+
+    /* WebKit slider thumb */
+    .dual-slider-container input[type="range"]::-webkit-slider-thumb {
+      pointer-events: auto;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #0d6efd;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      margin-top: -6px;
+    }
+
+    /* Firefox slider thumb */
+    .dual-slider-container input[type="range"]::-moz-range-thumb {
+      pointer-events: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #0d6efd;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+    }
+
+    .dual-slider-container input[type="range"]::-webkit-slider-runnable-track {
+      background: none;
+      height: 6px;
+    }
+
+    .dual-slider-container input[type="range"]::-moz-range-track {
+      background: none;
+      height: 6px;
+    }
+  </style>
+
+  <div class="container-fluid py-4 px-md-5">
+
+    <!-- Header Bar -->
+    <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-white border rounded shadow-sm">
+      <div class="d-flex align-items-center gap-3">
+
+        <!-- Flight Route and Dates -->
+        <span class="fs-5 fw-bold text-secondary">{{ departure }}</span>
+        <span class="text-muted">&bull;</span>
+        <span class="fs-5 fw-bold text-secondary">{{ arrival }}</span>
+        <span class="text-muted">|</span>
+        <span class="text-secondary small">{{ outbound_date }}{% if return_date %} &mdash; {{ return_date }}{% endif %}</span>
+      </div>
+
+      <form id="trackFlightForm" action="/watchlist/add" method="POST" data-loading class="d-flex flex-wrap align-items-end justify-content-end gap-2">
+        <input type="hidden" name="departure" value="{{ departure }}">
+        <input type="hidden" name="arrival" value="{{ arrival }}">
+        <input type="hidden" name="outbound_date" value="{{ outbound_date }}">
+        <input type="hidden" name="return_date" value="{{ return_date }}">
+        <input type="hidden" name="departure_time_min" id="departureTimeMin" value="{{ departure_time_min|default(0) }}">
+        <input type="hidden" name="departure_time_max" id="departureTimeMax" value="{{ departure_time_max|default(1439) }}">
+        <input type="hidden" name="arrival_time_min" id="arrivalTimeMin" value="{{ arrival_time_min|default(0) }}">
+        <input type="hidden" name="arrival_time_max" id="arrivalTimeMax" value="{{ arrival_time_max|default(1439) }}">
+        <input type="hidden" name="return_departure_time_min" id="returnDepartureTimeMin" value="{{ return_departure_time_min|default(0) }}">
+        <input type="hidden" name="return_departure_time_max" id="returnDepartureTimeMax" value="{{ return_departure_time_max|default(1439) }}">
+        <input type="hidden" name="return_arrival_time_min" id="returnArrivalTimeMin" value="{{ return_arrival_time_min|default(0) }}">
+        <input type="hidden" name="return_arrival_time_max" id="returnArrivalTimeMax" value="{{ return_arrival_time_max|default(1439) }}">
+        <input type="hidden" name="allowed_stops" id="allowedStops" value="0,1,2">
+        <input type="hidden" name="airline_alliance" id="airlineAlliance" value="STAR ALLIANCE,SKYTEAM,ONEWORLD">
+        <input type="hidden" name="airlines" id="selectedAirlines" value="">
+
+        <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+          + Track Flight
+        </button>
+      </form>
+    </div>
+
+    <div class="row">
+      <!-- Filters Sidebar -->
+      <div class="col-lg-3 col-md-4 mb-4">
+        <div class="card p-3 shadow-sm border sticky-top" style="top: 20px;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0 fw-bold filters-heading">Filters</h5>
+            <button id="resetFilters" class="btn btn-sm btn-link text-decoration-none p-0">Reset</button>
+          </div>
+
+          <!-- Departure Time Range -->
+          <div class="mb-3 pb-2 border-bottom">
+            <div class="d-flex justify-content-between small fw-semibold text-secondary mb-1">
+              <span>Dep. Time</span>
+              <span class="text-secondary fw-bold"><span id="depMinLabel">00:00</span> &ndash; <span id="depMaxLabel">23:59</span></span>
+            </div>
+
+            <!-- Dual Slider for Departure Time -->
+            <div class="dual-slider-container" id="depSliderBox">
+              <div class="dual-slider-track" id="depTrack"></div>
+              <input type="range" id="depMinSlider" min="0" max="1439" step="15" value="{{ departure_time_min|default(0) }}">
+              <input type="range" id="depMaxSlider" min="0" max="1439" step="15" value="{{ departure_time_max|default(1439) }}">
+            </div>
+
+            <!-- Labels for Departure Time -->
+            <div class="d-flex justify-content-between text-muted" style="font-size: 0.75rem;">
+              <span>0:00</span>
+              <span>24:00</span>
+            </div>
+          </div>
+
+          <!-- Arrival Time Range -->
+          <div class="mb-3 pb-2 border-bottom">
+            <div class="d-flex justify-content-between small fw-semibold text-secondary mb-1">
+              <span>Arr. Time</span>
+              <span class="text-secondary fw-bold"><span id="arrMinLabel">00:00</span> &ndash; <span id="arrMaxLabel">23:59</span></span>
+            </div>
+
+            <!-- Dual Slider for Arrival Time -->
+            <div class="dual-slider-container" id="arrSliderBox">
+              <div class="dual-slider-track" id="arrTrack"></div>
+              <input type="range" id="arrMinSlider" min="0" max="1439" step="15" value="{{ arrival_time_min|default(0) }}">
+              <input type="range" id="arrMaxSlider" min="0" max="1439" step="15" value="{{ arrival_time_max|default(1439) }}">
+            </div>
+
+            <!-- Labels for Arrival Time -->
+            <div class="d-flex justify-content-between text-muted" style="font-size: 0.75rem;">
+              <span>0:00</span>
+              <span>24:00</span>
+            </div>
+          </div>
+
+          {% if flights and flights[0].return_flights|default([], true) %}
+          <!-- Return journeys get their own departure and arrival time ranges. -->
+            <div class="mb-3 pb-2 border-bottom">
+              <div class="d-flex justify-content-between small fw-semibold text-secondary mb-1">
+                <span>Return dep. time</span>
+                <span class="text-secondary fw-bold"><span id="returnDepMinLabel">00:00</span> &ndash; <span id="returnDepMaxLabel">23:59</span></span>
+              </div>
+              <div class="dual-slider-container" id="returnDepSliderBox">
+                <div class="dual-slider-track" id="returnDepTrack"></div>
+                <input type="range" id="returnDepMinSlider" min="0" max="1439" step="15" value="{{ return_departure_time_min|default(0) }}">
+                <input type="range" id="returnDepMaxSlider" min="0" max="1439" step="15" value="{{ return_departure_time_max|default(1439) }}">
+              </div>
+            </div>
+
+            <div class="mb-3 pb-2 border-bottom">
+              <div class="d-flex justify-content-between small fw-semibold text-secondary mb-1">
+                <span>Return arr. time</span>
+                <span class="text-secondary fw-bold"><span id="returnArrMinLabel">00:00</span> &ndash; <span id="returnArrMaxLabel">23:59</span></span>
+              </div>
+              <div class="dual-slider-container" id="returnArrSliderBox">
+                <div class="dual-slider-track" id="returnArrTrack"></div>
+                <input type="range" id="returnArrMinSlider" min="0" max="1439" step="15" value="{{ return_arrival_time_min|default(0) }}">
+                <input type="range" id="returnArrMaxSlider" min="0" max="1439" step="15" value="{{ return_arrival_time_max|default(1439) }}">
+              </div>
+            </div>
+          {% endif %}
+
+          <!-- Stops -->
+          <div class="mb-3 pb-2 border-bottom">
+            <label class="form-label small fw-semibold text-secondary mb-2">Stops</label>
+
+            <!-- Stop Options -->
+            <div class="form-check">
+              <input class="form-check-input filter-stop" type="checkbox" value="0" id="stop0" {% if '0' in selected_allowed_stops|default(['0', '1', '2']) %}checked{% endif %}>
+              <label class="form-check-label small" for="stop0">Direct</label>
+            </div>
+
+            <!-- 1 Stop Option -->
+            <div class="form-check">
+              <input class="form-check-input filter-stop" type="checkbox" value="1" id="stop1" {% if '1' in selected_allowed_stops|default(['0', '1', '2']) %}checked{% endif %}>
+              <label class="form-check-label small" for="stop1">1 Stop</label>
+            </div>
+
+            <!-- 2+ Stops Option -->
+            <div class="form-check">
+              <input class="form-check-input filter-stop" type="checkbox" value="2" id="stop2" {% if '2' in selected_allowed_stops|default(['0', '1', '2']) %}checked{% endif %}>
+              <label class="form-check-label small" for="stop2">2+ Stops</label>
+            </div>
+          </div>
+
+          <!-- Alliances -->
+          <div class="mb-3 pb-2 border-bottom">
+            <label class="form-label small fw-semibold text-secondary mb-2">Alliances</label>
+
+            <!-- Star Alliance -->
+            <div class="form-check">
+              <input class="form-check-input filter-alliance" type="checkbox" value="STAR ALLIANCE" id="all_star" {% if 'STAR ALLIANCE' in selected_alliances|default(['STAR ALLIANCE', 'SKYTEAM', 'ONEWORLD']) %}checked{% endif %}>
+              <label class="form-check-label small" for="all_star">Star Alliance</label>
+            </div>
+
+            <!-- SkyTeam -->
+            <div class="form-check">
+              <input class="form-check-input filter-alliance" type="checkbox" value="SKYTEAM" id="all_sky" {% if 'SKYTEAM' in selected_alliances|default(['STAR ALLIANCE', 'SKYTEAM', 'ONEWORLD']) %}checked{% endif %}>
+              <label class="form-check-label small" for="all_sky">SkyTeam</label>
+            </div>
+
+            <!-- Oneworld -->
+            <div class="form-check">
+              <input class="form-check-input filter-alliance" type="checkbox" value="ONEWORLD" id="all_one" {% if 'ONEWORLD' in selected_alliances|default(['STAR ALLIANCE', 'SKYTEAM', 'ONEWORLD']) %}checked{% endif %}>
+              <label class="form-check-label small" for="all_one">Oneworld</label>
+            </div>
+          </div>
+
+          <!-- Airlines -->
+          <div class="mb-2">
+            <label class="form-label small fw-semibold text-secondary mb-2">Airlines</label>
+
+            <!-- Dynamic Airline Checkboxes will be populated here -->
+            <div id="airlineListContainer" class="d-flex flex-column gap-1" data-saved-airlines="{{ saved_airlines|default('__ALL__') }}" style="max-height: 180px; overflow-y: auto;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flight Results -->
+      <div class="col-lg-9 col-md-8">
+
+        <!-- Flight Cards Container -->
+        <div id="flightCardsContainer">
+          {% for flight in flights %}
+
+            {% set outbound_legs = flight.outbound_flights|default(flight.flights, true) %}
+            {% set return_legs = flight.return_flights|default([], true) %}
+            {% set first_leg = outbound_legs[0] %}
+            {% set outbound_last_leg = outbound_legs[-1] %}
+            {% set final_legs = return_legs if return_legs else outbound_legs %}
+            {% set final_leg = final_legs[-1] %}
+            {% set outbound_layovers = flight.outbound_layovers|default(flight.layovers, true) %}
+            {% set return_layovers = flight.return_layovers|default([], true) %}
+            {% set outbound_duration = flight.outbound_duration|default(flight.total_duration, true) %}
+            {% set return_duration = flight.return_duration|default(0, true) %}
+            {% set operating_airlines = flight.operating_airlines|default([first_leg.airline], true) %}
+            <!-- Keep outbound and return journey statistics separate inside one result card. -->
+
+            <!-- Flight Card -->
+            <div class="card mb-3 shadow-sm border flight-card"
+                 data-dep-time="{{ first_leg.departure_airport.time }}"
+                 data-arr-time="{{ outbound_last_leg.arrival_airport.time }}"
+                 data-return-dep-time="{% if return_legs %}{{ return_legs[0].departure_airport.time }}{% endif %}"
+                 data-return-arr-time="{% if return_legs %}{{ return_legs[-1].arrival_airport.time }}{% endif %}"
+                 data-outbound-stops="{{ outbound_layovers|length }}"
+                 data-return-stops="{{ return_layovers|length }}"
+                 data-airline="{{ first_leg.airline }}">
+              <div class="card-body p-4">
+
+                <!-- Top Row: Airline Info on Left, Price & Details Button on Far Right -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+
+                    <!-- Left Group: Airline Logo and Name -->
+                  <div class="d-flex align-items-center gap-2">
+                    {% if first_leg.airline_logo %}
+                      <img src="{{ first_leg.airline_logo }}" alt="{{ first_leg.airline }}" style="height: 24px; max-width: 80px; object-fit: contain;">
+                    {% endif %}
+                    <div>
+                      <div class="fw-bold text-light">{{ operating_airlines|join(', ') }}</div>
+                      {% if flight.flight_numbers %}
+                        <div class="text-muted small">{{ flight.flight_numbers|join(' · ') }}</div>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                    <!-- Right Group: Price & View Details Button -->
+                  <div class="d-flex align-items-center gap-3">
+                    <!-- &euro; is an HTML entity; double-curly output inserts the price from the Python object. -->
+                    <div class="fs-4 fw-bold text-light mb-0">
+                      &euro;{{ flight.price }}
+                    </div>
+                    <!-- Pass the zero-based position so the server can retrieve this flight from the session. -->
+                    <!-- url_for builds the route URL; loop.index0 is this flight's zero-based position. -->
+                    <a href="{{ url_for('search_details', id=loop.index0) }}" class="btn btn-outline-secondary btn-sm px-3">
+                      View Details
+                    </a>
+                  </div>
+
+                </div>
+                <!-- One result card contains separate outbound and return journey panels. -->
+                <div class="row g-3">
+                  <div class="col-lg-6">
+                    <div class="border rounded p-3 h-100">
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-bold text-light">Outbound</span>
+                        <span class="text-muted small">{{ (outbound_duration // 60) }}h {{ (outbound_duration % 60) }}m</span>
+                      </div>
+                      <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                          <div class="fs-5 fw-bold text-secondary">{{ first_leg.departure_airport.time }}</div>
+                          <div class="text-secondary small fw-semibold">{{ first_leg.departure_airport.id }}</div>
+                        </div>
+                        <span class="text-muted">&rarr;</span>
+                        <div class="text-end">
+                          <div class="fs-5 fw-bold text-secondary">{{ outbound_last_leg.arrival_airport.time }}</div>
+                          <div class="text-secondary small fw-semibold">{{ outbound_last_leg.arrival_airport.id }}</div>
+                        </div>
+                      </div>
+                      <div class="mt-2">
+                        <span class="badge {% if outbound_layovers|length == 0 %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                          {% if outbound_layovers|length == 0 %}Direct{% else %}{{ outbound_layovers|length }} stop{% if outbound_layovers|length > 1 %}s{% endif %}{% endif %}
+                        </span>
+                      </div>
+                      {% for layover in outbound_layovers %}
+                        <div class="small text-muted mt-2">{{ layover.duration // 60 }}h {{ layover.duration % 60 }}m in {{ layover.name }}</div>
+                      {% endfor %}
+                    </div>
+                  </div>
+
+                  {% if return_legs %}
+                    {% set return_first_leg = return_legs[0] %}
+                    {% set return_last_leg = return_legs[-1] %}
+                    <div class="col-lg-6">
+                      <div class="border rounded p-3 h-100">
+                        <div class="d-flex justify-content-between mb-2">
+                          <span class="fw-bold text-light">Return</span>
+                          <span class="text-muted small">{{ (return_duration // 60) }}h {{ (return_duration % 60) }}m</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="fs-5 fw-bold text-secondary">{{ return_first_leg.departure_airport.time }}</div>
+                            <div class="text-secondary small fw-semibold">{{ return_first_leg.departure_airport.id }}</div>
+                          </div>
+                          <span class="text-muted">&rarr;</span>
+                          <div class="text-end">
+                            <div class="fs-5 fw-bold text-secondary">{{ return_last_leg.arrival_airport.time }}</div>
+                            <div class="text-secondary small fw-semibold">{{ return_last_leg.arrival_airport.id }}</div>
+                          </div>
+                        </div>
+                        <div class="mt-2">
+                          <span class="badge {% if return_layovers|length == 0 %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                            {% if return_layovers|length == 0 %}Direct{% else %}{{ return_layovers|length }} stop{% if return_layovers|length > 1 %}s{% endif %}{% endif %}
+                          </span>
+                        </div>
+                        {% for layover in return_layovers %}
+                          <div class="small text-muted mt-2">{{ layover.duration // 60 }}h {{ layover.duration % 60 }}m in {{ layover.name }}</div>
+                        {% endfor %}
+                      </div>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% else %}
+
+          <!-- No Flights Found Alert -->
+            <div class="alert alert-info shadow-sm">No flights found matching your search.</div>
+          {% endfor %}
+        </div>
+
+        <!-- No Matches Alert -->
+        <div id="noMatchesAlert" class="alert alert-warning shadow-sm" style="display: none;">
+          No flights match the selected filter criteria.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Wait for server-rendered cards and controls before attaching client-side behavior.
+    document.addEventListener("DOMContentLoaded", function () {
+      const cards = Array.from(document.querySelectorAll(".flight-card"));
+      if (cards.length === 0) return;
+
+    // Departure Slider Elements
+      const depMinSlider = document.getElementById("depMinSlider");
+      const depMaxSlider = document.getElementById("depMaxSlider");
+      const depMinLabel = document.getElementById("depMinLabel");
+      const depMaxLabel = document.getElementById("depMaxLabel");
+      const depTrack = document.getElementById("depTrack");
+
+    // Arrival Slider Elements
+      const arrMinSlider = document.getElementById("arrMinSlider");
+      const arrMaxSlider = document.getElementById("arrMaxSlider");
+      const arrMinLabel = document.getElementById("arrMinLabel");
+      const arrMaxLabel = document.getElementById("arrMaxLabel");
+      const arrTrack = document.getElementById("arrTrack");
+
+      const returnDepMinSlider = document.getElementById("returnDepMinSlider");
+      const returnDepMaxSlider = document.getElementById("returnDepMaxSlider");
+      const returnDepMinLabel = document.getElementById("returnDepMinLabel");
+      const returnDepMaxLabel = document.getElementById("returnDepMaxLabel");
+      const returnDepTrack = document.getElementById("returnDepTrack");
+      const returnArrMinSlider = document.getElementById("returnArrMinSlider");
+      const returnArrMaxSlider = document.getElementById("returnArrMaxSlider");
+      const returnArrMinLabel = document.getElementById("returnArrMinLabel");
+      const returnArrMaxLabel = document.getElementById("returnArrMaxLabel");
+      const returnArrTrack = document.getElementById("returnArrTrack");
+
+    // Airline Filter Container
+      const airlineContainer = document.getElementById("airlineListContainer");
+      const noMatchesAlert = document.getElementById("noMatchesAlert");
+      const savedAirlines = airlineContainer.dataset.savedAirlines;
+
+    // Alliance Mapping
+      const allianceMap = {
+        "STAR ALLIANCE": ["Lufthansa", "Swiss", "Austrian", "United", "Air Canada", "Singapore Airlines", "Turkish Airlines", "SAS", "TAP Air Portugal", "Brussels Airlines", "LOT Polish Airlines", "ANA", "EVA Air", "Aegean Airlines"],
+        "SKYTEAM": ["Air France", "KLM", "Delta", "Korean Air", "Virgin Atlantic", "Saudia", "Vietnam Airlines", "Aeromexico", "TAROM"],
+        "ONEWORLD": ["British Airways", "Iberia", "American Airlines", "Qatar Airways", "Finnair", "Cathay Pacific", "Qantas", "Japan Airlines", "Malaysia Airlines", "Royal Jordanian"]
+      };
+
+    // Parse Time to Minutes
+      function parseTimeToMinutes(timeStr) {
+
+      // Convert display text into minutes since midnight so numeric range comparisons are possible.
+
+      // Convert time to total minutes since midnight
+        if (!timeStr) return 0;
+        const match = timeStr.match(/(\d{1,2}):(\d{2})/);
+
+      // If the time string does not match the expected format, return 0
+        if (!match) return 0;
+
+      // Extract hours and minutes, and convert to total minutes -->
+        let h = parseInt(match[1], 10);
+        const m = parseInt(match[2], 10);
+        if (/pm/i.test(timeStr) && h < 12) h += 12;
+        if (/am/i.test(timeStr) && h === 12) h = 0;
+        return h * 60 + m;
+      }
+
+    // Format Minutes to Time String
+      function formatMinutes(minutes) {
+        const h = Math.floor(minutes / 60).toString().padStart(2, "0");
+        const m = (minutes % 60).toString().padStart(2, "0");
+        return `${h}:${m}`;
+      }
+
+    // Populate dynamic airline checkboxes
+      // Set removes duplicate airline names before the checkbox list is generated.
+      const airlines = [...new Set(cards.map(c => c.dataset.airline).filter(Boolean))].sort();
+      airlines.forEach(airline => {
+
+      // Create a checkbox for each airline
+        const div = document.createElement("div");
+        div.className = "form-check";
+
+      // Set the inner HTML for the checkbox and label
+        const isAirlineSelected = savedAirlines === "__ALL__" || savedAirlines.split(",").includes(airline);
+        div.innerHTML = `
+        <input class="form-check-input filter-airline" type="checkbox" value="${airline}" id="air_${airline}" ${isAirlineSelected ? "checked" : ""}>
+        <label class="form-check-label small text-truncate" for="air_${airline}">${airline}</label>
+      `;
+        airlineContainer.appendChild(div);
+      });
+
+    // Update the visual representation of the slider
+      function updateSliderVisuals(minSlider, maxSlider, minLabel, maxLabel, track, isMinChanged) {
+        // Treat two overlaid range inputs as one interval and clamp them when their thumbs cross.
+        let minVal = parseInt(minSlider.value);
+        let maxVal = parseInt(maxSlider.value);
+
+      // Prevent sliders from crossing each other
+        if (minVal > maxVal) {
+          if (isMinChanged) {
+            minSlider.value = maxVal;
+            minVal = maxVal;
+          } else {
+            maxSlider.value = minVal;
+            maxVal = minVal;
+          }
+        }
+
+      // Update labels with formatted time
+        minLabel.textContent = formatMinutes(minVal);
+        maxLabel.textContent = formatMinutes(maxVal);
+
+      // Paint continuous bar fill
+        const minPercent = (minVal / 1439) * 100;
+        const maxPercent = (maxVal / 1439) * 100;
+        track.style.setProperty("--min-percent", `${minPercent}%`);
+        track.style.setProperty("--max-percent", `${maxPercent}%`);
+      }
+
+      // Bring the thumb being grabbed above its sibling so overlapping range inputs keep distinct handles.
+      function activateSliderPair(minSlider, maxSlider) {
+        minSlider.style.zIndex = "3";
+        maxSlider.style.zIndex = "2";
+        minSlider.addEventListener("pointerdown", () => {
+          minSlider.style.zIndex = "3";
+          maxSlider.style.zIndex = "2";
+        });
+        maxSlider.addEventListener("pointerdown", () => {
+          maxSlider.style.zIndex = "3";
+          minSlider.style.zIndex = "2";
+        });
+      }
+
+      activateSliderPair(depMinSlider, depMaxSlider);
+      activateSliderPair(arrMinSlider, arrMaxSlider);
+
+    // Apply Filters
+      function applyFilters() {
+        // Each active filter must match, so the final visibility test is a logical AND.
+        const minDep = parseInt(depMinSlider.value);
+        const maxDep = parseInt(depMaxSlider.value);
+        const minArr = parseInt(arrMinSlider.value);
+        const maxArr = parseInt(arrMaxSlider.value);
+        const minReturnDep = returnDepMinSlider ? parseInt(returnDepMinSlider.value) : 0;
+        const maxReturnDep = returnDepMaxSlider ? parseInt(returnDepMaxSlider.value) : 1439;
+        const minReturnArr = returnArrMinSlider ? parseInt(returnArrMinSlider.value) : 0;
+        const maxReturnArr = returnArrMaxSlider ? parseInt(returnArrMaxSlider.value) : 1439;
+
+      // Get selected stops, airlines, and alliances
+      // .map(cb => parseInt(cb.value)) converts the checkbox values to integers for stops
+        const allowedStops = Array.from(document.querySelectorAll(".filter-stop:checked")).map(cb => parseInt(cb.value));
+        const allowedAirlines = Array.from(document.querySelectorAll(".filter-airline:checked")).map(cb => cb.value);
+        const activeAlliances = Array.from(document.querySelectorAll(".filter-alliance:checked")).map(cb => cb.value);
+
+        let visibleCount = 0;
+
+      // Iterate through each flight card and apply the filters
+        cards.forEach(card => {
+          const depMin = parseTimeToMinutes(card.dataset.depTime);
+          const arrMin = parseTimeToMinutes(card.dataset.arrTime);
+          const returnDepMin = parseTimeToMinutes(card.dataset.returnDepTime);
+          const returnArrMin = parseTimeToMinutes(card.dataset.returnArrTime);
+          const outboundStops = parseInt(card.dataset.outboundStops || "0");
+          const returnStops = parseInt(card.dataset.returnStops || "0");
+          const airline = card.dataset.airline;
+
+          const outboundStopCategory = outboundStops >= 2 ? 2 : outboundStops;
+          const returnStopCategory = returnStops >= 2 ? 2 : returnStops;
+
+          const depMatch = depMin >= minDep && depMin <= maxDep;
+          const arrMatch = arrMin >= minArr && arrMin <= maxArr;
+          const returnDepMatch = !returnDepMinSlider || (returnDepMin >= minReturnDep && returnDepMin <= maxReturnDep);
+          const returnArrMatch = !returnArrMinSlider || (returnArrMin >= minReturnArr && returnArrMin <= maxReturnArr);
+          const stopMatch = allowedStops.includes(outboundStopCategory) && allowedStops.includes(returnStopCategory);
+          const airlineMatch = allowedAirlines.includes(airline);
+
+        // Check if the flight belongs to any of the active alliances
+          // With all alliances selected, the alliance filter imposes no restriction.
+          let allianceMatch = false;
+          if (activeAlliances.length === 3) {
+            allianceMatch = true;
+          } else {
+            allianceMatch = activeAlliances.some(all => allianceMap[all] && allianceMap[all].includes(airline));
+          }
+
+        // Show or hide the card based on filter matches
+          if (depMatch && arrMatch && returnDepMatch && returnArrMatch && stopMatch && airlineMatch && allianceMatch) {
+            card.style.display = "";
+            visibleCount++;
+          } else {
+            card.style.display = "none";
+          }
+        });
+
+      // Show or hide the "No Matches" alert based on the number of visible cards
+        if (noMatchesAlert) {
+          noMatchesAlert.style.display = visibleCount === 0 ? "block" : "none";
+        }
+      }
+
+      // Copy the visible filter state into the watchlist form when the user saves the route.
+      document.getElementById("trackFlightForm").addEventListener("submit", function () {
+        document.getElementById("departureTimeMin").value = depMinSlider.value;
+        document.getElementById("departureTimeMax").value = depMaxSlider.value;
+        document.getElementById("arrivalTimeMin").value = arrMinSlider.value;
+        document.getElementById("arrivalTimeMax").value = arrMaxSlider.value;
+        document.getElementById("returnDepartureTimeMin").value = returnDepMinSlider ? returnDepMinSlider.value : 0;
+        document.getElementById("returnDepartureTimeMax").value = returnDepMaxSlider ? returnDepMaxSlider.value : 1439;
+        document.getElementById("returnArrivalTimeMin").value = returnArrMinSlider ? returnArrMinSlider.value : 0;
+        document.getElementById("returnArrivalTimeMax").value = returnArrMaxSlider ? returnArrMaxSlider.value : 1439;
+        document.getElementById("allowedStops").value = Array.from(
+          document.querySelectorAll(".filter-stop:checked")
+        ).map(checkbox => checkbox.value).join(",");
+        document.getElementById("airlineAlliance").value = Array.from(
+          document.querySelectorAll(".filter-alliance:checked")
+        ).map(checkbox => checkbox.value).join(",") || "__NONE__";
+        const airlineCheckboxes = Array.from(document.querySelectorAll(".filter-airline"));
+        const selectedAirlines = airlineCheckboxes.filter(checkbox => checkbox.checked);
+        document.getElementById("selectedAirlines").value = selectedAirlines.length === airlineCheckboxes.length
+          ? "__ALL__"
+          : selectedAirlines.map(checkbox => checkbox.value).join(",") || "__NONE__";
+      });
+
+    // Departure Slider Listeners
+    // Listeners here mean that whenever the user interacts with the sliders, the visuals are updated and filters are applied in real-time.
+      depMinSlider.addEventListener("input", () => {
+        updateSliderVisuals(depMinSlider, depMaxSlider, depMinLabel, depMaxLabel, depTrack, true);
+        applyFilters();
+      });
+      depMaxSlider.addEventListener("input", () => {
+        updateSliderVisuals(depMinSlider, depMaxSlider, depMinLabel, depMaxLabel, depTrack, false);
+        applyFilters();
+      });
+
+    // Arrival Slider Listeners
+      arrMinSlider.addEventListener("input", () => {
+        updateSliderVisuals(arrMinSlider, arrMaxSlider, arrMinLabel, arrMaxLabel, arrTrack, true);
+        applyFilters();
+      });
+      arrMaxSlider.addEventListener("input", () => {
+        updateSliderVisuals(arrMinSlider, arrMaxSlider, arrMinLabel, arrMaxLabel, arrTrack, false);
+        applyFilters();
+      });
+
+      if (returnDepMinSlider) {
+        activateSliderPair(returnDepMinSlider, returnDepMaxSlider);
+        activateSliderPair(returnArrMinSlider, returnArrMaxSlider);
+        returnDepMinSlider.addEventListener("input", () => {
+          updateSliderVisuals(returnDepMinSlider, returnDepMaxSlider, returnDepMinLabel, returnDepMaxLabel, returnDepTrack, true);
+          applyFilters();
+        });
+        returnDepMaxSlider.addEventListener("input", () => {
+          updateSliderVisuals(returnDepMinSlider, returnDepMaxSlider, returnDepMinLabel, returnDepMaxLabel, returnDepTrack, false);
+          applyFilters();
+        });
+        returnArrMinSlider.addEventListener("input", () => {
+          updateSliderVisuals(returnArrMinSlider, returnArrMaxSlider, returnArrMinLabel, returnArrMaxLabel, returnArrTrack, true);
+          applyFilters();
+        });
+        returnArrMaxSlider.addEventListener("input", () => {
+          updateSliderVisuals(returnArrMinSlider, returnArrMaxSlider, returnArrMinLabel, returnArrMaxLabel, returnArrTrack, false);
+          applyFilters();
+        });
+      }
+
+    // Checkbox Listeners
+    // These listeners are attached to the checkboxes for stops, alliances, and airlines
+    // Whenever a checkbox state changes, the applyFilters function is called to update the displayed flight cards accordingly.
+      document.querySelectorAll(".filter-stop").forEach(el => el.addEventListener("change", applyFilters));
+      document.querySelectorAll(".filter-alliance").forEach(el => el.addEventListener("change", applyFilters));
+      airlineContainer.addEventListener("change", applyFilters);
+
+    // Reset Button to reset all filters to their default state
+      document.getElementById("resetFilters").addEventListener("click", function () {
+
+      // Reset sliders to full range
+        depMinSlider.value = 0;
+        depMaxSlider.value = 1439;
+        arrMinSlider.value = 0;
+        arrMaxSlider.value = 1439;
+        if (returnDepMinSlider) {
+          returnDepMinSlider.value = 0;
+          returnDepMaxSlider.value = 1439;
+          returnArrMinSlider.value = 0;
+          returnArrMaxSlider.value = 1439;
+        }
+
+      // Reset all checkboxes to checked
+        updateSliderVisuals(depMinSlider, depMaxSlider, depMinLabel, depMaxLabel, depTrack, true);
+        updateSliderVisuals(arrMinSlider, arrMaxSlider, arrMinLabel, arrMaxLabel, arrTrack, true);
+        if (returnDepMinSlider) {
+          updateSliderVisuals(returnDepMinSlider, returnDepMaxSlider, returnDepMinLabel, returnDepMaxLabel, returnDepTrack, true);
+          updateSliderVisuals(returnArrMinSlider, returnArrMaxSlider, returnArrMinLabel, returnArrMaxLabel, returnArrTrack, true);
+        }
+
+        document.querySelectorAll(".filter-stop").forEach(cb => cb.checked = true);
+        document.querySelectorAll(".filter-alliance").forEach(cb => cb.checked = true);
+        document.querySelectorAll(".filter-airline").forEach(cb => cb.checked = true);
+        applyFilters();
+      });
+
+    // Initial filter application to ensure the UI reflects the current state
+      updateSliderVisuals(depMinSlider, depMaxSlider, depMinLabel, depMaxLabel, depTrack, true);
+      updateSliderVisuals(arrMinSlider, arrMaxSlider, arrMinLabel, arrMaxLabel, arrTrack, true);
+      if (returnDepMinSlider) {
+        updateSliderVisuals(returnDepMinSlider, returnDepMaxSlider, returnDepMinLabel, returnDepMaxLabel, returnDepTrack, true);
+        updateSliderVisuals(returnArrMinSlider, returnArrMaxSlider, returnArrMinLabel, returnArrMaxLabel, returnArrTrack, true);
+      }
+    });
+  </script>
+{% endblock %}

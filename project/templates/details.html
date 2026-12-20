@@ -1,0 +1,156 @@
+<!-- Jinja extends the shared layout so this file only supplies the page-specific body. -->
+{% extends "layout.html" %}
+
+<!-- The block replaces the matching block defined in layout.html. -->
+{% block body %}
+    <div class="container my-5" style="max-width: 850px; color: #ffffff !important;">
+    <!-- &larr; is an HTML entity that displays a left-arrow character. -->
+    <!-- history.back() asks the browser to return to the previous page. -->
+        <a href="javascript:history.back()" class="btn btn-outline-light btn-sm mb-4 px-3" style="border-color: #555; color: #ffffff !important;">
+            &larr; Back to Results
+        </a>
+
+    <!-- Jinja conditional blocks decide what HTML is rendered on the server. -->
+        {% if flight %}
+        <!-- Summary Header Card -->
+            <div class="card p-4 mb-4 shadow-sm" style="background-color: #1a1a1a !important; border: 1px solid #333 !important; color: #ffffff !important;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="mb-0 fw-bold" style="color: #ffffff !important;">Flight Details</h2>
+                <!-- &euro; displays the euro symbol; double-curly output inserts a Python value into HTML. -->
+                    <h3 class="mb-0 fw-bold" style="color: #4caf50 !important;">&euro;{{ flight.get('price', 'N/A') }}</h3>
+                </div>
+                <p class="mb-0" style="color: #cccccc !important;">
+                    <strong style="color: #ffffff !important;">Total Duration:</strong>
+                    {% if flight.get('total_duration') %}
+                    <!-- Jinja set blocks create temporary template variables; the int filter converts text to a number. -->
+                        {% set total_m = flight.get('total_duration') | int %}
+                        {% if total_m >= 60 %}
+                        <!-- // performs whole-number division, so minutes become complete hours. -->
+                            {{ total_m // 60 }}h {{ total_m % 60 }}m
+                        {% else %}
+                            {{ total_m }}m
+                        {% endif %}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </p>
+                {% if flight.get('operating_airlines') %}
+                    <p class="mb-0" style="color: #cccccc !important;">
+                        <strong style="color: #ffffff !important;">Operated by:</strong>
+                        {{ flight.get('operating_airlines') | join(', ') }}
+                    </p>
+                {% endif %}
+            </div>
+
+        <!-- Itinerary Breakdown -->
+            <h4 class="mb-3 fw-bold" style="color: #ffffff !important;">Flight Itinerary</h4>
+
+            {% set outbound_legs = flight.get('outbound_flights', []) %}
+            {% set return_legs = flight.get('return_flights', []) %}
+            {% set has_return = return_legs|length > 0 %}
+
+        <!-- A Jinja for-loop repeats this card once for every flight leg in the itinerary. -->
+            {% for leg in flight.get('flights', []) %}
+                {% if has_return and loop.index0 == 0 %}
+                    <h5 class="text-uppercase small fw-bold mb-2 mt-4" style="color: #ff9800 !important; letter-spacing: 0.08em;">Outbound journey</h5>
+                {% elif has_return and loop.index0 == outbound_legs|length %}
+                    <h5 class="text-uppercase small fw-bold mb-2 mt-5" style="color: #ff9800 !important; letter-spacing: 0.08em;">Return journey</h5>
+                {% endif %}
+                <div class="card p-4 mb-3 shadow-sm" style="background-color: #1a1a1a !important; border: 1px solid #333 !important; color: #ffffff !important;">
+                <!-- Airline Header -->
+                    <h5 class="mb-3 fw-bold" style="color: #ff5722 !important;">
+                    <!-- .get(key, fallback) avoids an error when an optional API field is missing. -->
+                        {{ leg.get('airline', 'Airline') }}
+                        {% if leg.get('flight_number') %}
+                            <span style="color: #aaaaaa !important; font-weight: normal;">({{ leg.get('flight_number') }})</span>
+                        {% endif %}
+                    </h5>
+
+                <!-- Departure & Arrival Info -->
+                    <div class="mb-3" style="color: #ffffff !important; line-height: 1.7;">
+                        <p class="mb-1">
+                            <strong style="color: #ff9800 !important;">Departure:</strong>
+                            {{ leg.get('departure_airport', {}).get('name', 'N/A') }}
+                            {% if leg.get('departure_airport', {}).get('id') %}({{ leg.get('departure_airport', {}).get('id') }}){% endif %} at
+                            <span class="fw-semibold" style="color: #ffffff !important;">
+                            <!-- Chained .get calls safely navigate nested dictionaries from the API response. -->
+                                {% set dep_raw = leg.get('departure_airport', {}).get('time', '') %}
+                                {% if ' ' in dep_raw %}
+                                <!-- Split the API timestamp so the page can display a readable date and time. -->
+                                    {% set dt_parts = dep_raw.split(' ') %}
+                                <!-- split() turns one timestamp string into pieces that can be formatted separately. -->
+                                    {% set date_parts = dt_parts[0].split('-') %}
+                                    {{ date_parts[2] | int }}. {{ date_parts[1] | int }}. {{ date_parts[0] }}, {{ dt_parts[1] }}
+                                {% else %}
+                                    {{ dep_raw }}
+                                {% endif %}
+                            </span>
+                        </p>
+                        <p class="mb-0">
+                            <strong style="color: #ff9800 !important;">Arrival:</strong>
+                            {{ leg.get('arrival_airport', {}).get('name', 'N/A') }}
+                            {% if leg.get('arrival_airport', {}).get('id') %}({{ leg.get('arrival_airport', {}).get('id') }}){% endif %} at
+                            <span class="fw-semibold" style="color: #ffffff !important;">
+                                {% set arr_raw = leg.get('arrival_airport', {}).get('time', '') %}
+                                {% if ' ' in arr_raw %}
+                                    {% set dt_parts = arr_raw.split(' ') %}
+                                    {% set date_parts = dt_parts[0].split('-') %}
+                                    {{ date_parts[2] | int }}. {{ date_parts[1] | int }}. {{ date_parts[0] }}, {{ dt_parts[1] }}
+                                {% else %}
+                                    {{ arr_raw }}
+                                {% endif %}
+                            </span>
+                        </p>
+                    </div>
+
+                <!-- Aircraft & Specs -->
+                    <div class="pt-2 border-top" style="border-color: #333 !important; color: #cccccc !important; font-size: 0.9rem;">
+                        <strong style="color: #ffffff !important;">Aircraft:</strong> {{ leg.get('airplane', 'Standard Aircraft') }} &nbsp;|&nbsp;
+                        <strong style="color: #ffffff !important;">Duration:</strong>
+                        {% if leg.get('duration') %}
+                        <!-- The API stores duration in minutes, so divide it into hours and remaining minutes. -->
+                            {% set leg_m = leg.get('duration') | int %}
+                            {% if leg_m >= 60 %}
+                                {{ leg_m // 60 }}h {{ leg_m % 60 }}m
+                            {% else %}
+                                {{ leg_m }}m
+                            {% endif %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                        &nbsp;|&nbsp;
+                        <strong style="color: #ffffff !important;">Legroom:</strong> {{ leg.get('legroom', 'N/A') }}
+                    </div>
+                </div>
+
+            <!-- Layover Banner -->
+            <!-- loop.last prevents a layover after the final leg; loop.index0 matches the layover list index. -->
+                {% set display_layovers = flight.get('display_layovers', flight.get('layovers', [])) %}
+                {% if not loop.last and display_layovers and loop.index0 < display_layovers|length and display_layovers[loop.index0] %}
+                <!-- A layover sits between the current leg and the next leg at the same zero-based index. -->
+                    {% set layover = display_layovers[loop.index0] %}
+                    <div class="alert py-2 my-3 text-center border-0 shadow-sm" style="background-color: #2a2415 !important; color: #ffe082 !important; border-left: 4px solid #ffb300 !important;">
+                        <strong>Layover:</strong>
+                        {% if layover.get('duration') %}
+                        <!-- Convert the layover duration using the same minutes-to-hours calculation. -->
+                            {% set lay_m = layover.get('duration') | int %}
+                            {% if lay_m >= 60 %}
+                                {{ lay_m // 60 }}h {{ lay_m % 60 }}m
+                            {% else %}
+                                {{ lay_m }}m
+                            {% endif %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                        in {{ layover.get('name', 'Connecting Airport') }} {% if layover.get('id') %}({{ layover.get('id') }}){% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+
+        {% else %}
+            <div class="alert alert-warning text-center" style="background-color: #332b00; color: #ffcc00; border: 1px solid #665200;">
+                Flight details missing or session expired. Please run a search from the home page.
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

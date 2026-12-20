@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+
+{% block body %}
+    <div class="container py-5">
+        <h2>Create an Account</h2>
+        <form action="/register" method="post">
+            <div class="mb-3">
+                <!-- Registration requires an email because the alert system uses it later. -->
+                <input class="form-control" type="email" name="email" placeholder="Email" required autocomplete="off">
+            </div>
+            <div class="mb-3">
+                <input class="form-control" type="password" name="password" placeholder="Password" required autocomplete="off">
+            </div>
+            <div class="mb-3">
+                <input class="form-control" type="password" name="confirmation" placeholder="Confirm Password" required autocomplete="off">
+            </div>
+            <button class="btn btn-primary" type="submit">Register</button>
+        </form>
+    </div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+
+{% block body %}
+    <div class="container">
+        <h1>Welcome to GetAirborne!</h1>
+        <p>GetAirborne is a flight tracking application that allows users to monitor flight prices and receive notifications when prices drop. Users can create an account, log in, and add flights to their watchlist for easy tracking.</p>
+        <h2> Track Flights</h2>
+
+        <form method="POST" action="/" data-loading>
+
+     <!-- Datalist for airport codes -->
+            <datalist id="airports">
+                {% for airport in airports %}
+                    <option value="{{ airport.code }}">{{ airport.name }} ({{ airport.city }})</option>
+                {% endfor %}
+            </datalist>
+
+     <!-- Origin and destination inputs -->
+            <div class="form-group">
+                <label for="Departure">Departure:</label>
+                <input type="text" class="form-control" id="departure" name="departure" list="airports" placeholder="Enter departure airport code" required autocomplete="off">
+
+            </div>
+            <div class="form-group">
+                <label for="arrival">Arrival:</label>
+                <input type="text" class="form-control" id="arrival" name="arrival" list="airports" placeholder="Enter arrival airport code" required autocomplete="off">
+            </div>
+
+    <!-- Trip type selection -->
+            <div class="form-group">
+                <label for="trip_type">Trip Type:</label>
+                <select class="form-control" id="trip_type" name="trip_type" required>
+                    <option value="one-way">One-way</option>
+                    <option value="return">Return</option>
+                </select>
+            </div>
+
+    <!-- Departure and return date inputs. Show the second one only for return trips -->
+            <div class="form-group">
+                <label for="outbound_date">Departure Date:</label>
+                <input type="date" class="form-control" id="outbound_date" name="outbound_date" required>
+            </div>
+            <div class="form-group" id="return_date_group" style="display: none;">
+                <label for="return_date">Return Date:</label>
+                <input type="date" class="form-control" id="return_date" name="return_date">
+            </div>
+
+    <!-- Submit get request to /search -->
+            <button type="submit" class="btn btn-secondary">Search Flights</button>
+        </form>
+    </div>
+    <script>
+    // Toggle the return-date control because one-way trips do not need that field.
+        const tripTypeSelect = document.getElementById('trip_type');
+        const returnDateGroup = document.getElementById('return_date_group');
+        tripTypeSelect.addEventListener('change', function() {
+            if (this.value === 'return') {
+                returnDateGroup.style.display = 'block';
+            } else {
+                returnDateGroup.style.display = 'none';
+            }
+        });
+    </script>
+{% endblock %}

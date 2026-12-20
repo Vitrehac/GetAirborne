@@ -1,0 +1,155 @@
+{% extends "layout.html" %}
+
+{% block body %}
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0">Your Tracked Watchlist</h1>
+            <a href="/" class="btn btn-outline-primary btn-sm">+ Track New Route</a>
+        </div>
+
+    <!-- Display a message if no routes are being tracked -->
+        {% if not routes %}
+            <div class ="alert alert-info py-4 text-center" role="alert">
+                <h5 class="alert-heading">No routes tracked yet</h5>
+                <p class="mb-2">Search for a flight on the home page and add it to your watchlist</p>
+                <a href="/" class="btn btn-primary btn-sm mt-2">Find Flights</a>
+            </div>
+
+        {% else %}
+
+    <!-- Display the tracked routes in a table -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle border">
+                    <thead class="table-light">
+
+                    <!-- Table headers for route details -->
+                        <tr>
+                            <th scope="col">Route</th>
+                            <th scope="col">Dates</th>
+                            <th scope="col">Filters</th>
+                            <th scope="col">Latest Fare</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                    <!-- Loop through each route and display its details in the table -->
+                        {% for route in routes %}
+                            <tr>
+                        <!--Origin and destination-->
+                                <td>
+                                    <!-- Serialize the saved route into query parameters to reproduce its search. -->
+                                    <a href="/search?departure={{ route.departure }}&arrival={{ route.arrival }}&outbound_date={{ route.outbound_date }}&return_date={{ route.return_date|urlencode }}&departure_time_min={{ route.departure_time_min }}&departure_time_max={{ route.departure_time_max }}&arrival_time_min={{ route.arrival_time_min }}&arrival_time_max={{ route.arrival_time_max }}&return_departure_time_min={{ route.return_departure_time_min }}&return_departure_time_max={{ route.return_departure_time_max }}&return_arrival_time_min={{ route.return_arrival_time_min }}&return_arrival_time_max={{ route.return_arrival_time_max }}&allowed_stops={{ route.allowed_stops|urlencode }}&saved_alliances={{ route.airline_alliance|urlencode }}&saved_airlines={{ route.airlines|urlencode }}" class="text-decoration-none">
+                                        <strong class="fs-5">{{ route.departure }}</strong>
+                                        <!-- &rarr; is an HTML entity that displays a right-arrow character. -->
+                                        <span class="text-muted mx-1">&rarr;</span>
+                                        <strong class="fs-5">{{ route.arrival }}</strong>
+                                        <!-- &orarr; displays a return/search arrow to signal that this link repeats the search. -->
+                                        <small class="text-primary d-block" style="font-size: 0.75rem;">&orarr; Search again</small>
+                                    </a>
+                                </td>
+
+                        <!-- Outbound and return dates-->
+                                <td>
+                                    <div><small class="text-muted">Depart:</small>{{ route.outbound_date }}</div>
+                                        <!-- A missing return date represents a one-way trip. -->
+                                    <div><small class="text-muted">Return:</small>{{ route.return_date}}</div>
+                                </td>
+
+                         <!-- Saved filters-->
+                         <!-- Display filters such as max stops, time window, and airlines if they are set -->
+                                <td>
+                                    {% if route.max_stops is not none %}
+                                        <span class="badge bg-secondary">
+                                            {{ "Direct only" if route.max_stops == 0 else route.max_stops ~ " stops max" }}
+                                        </span>
+                                    {% endif %}
+
+                                    {% if route.time_window %}
+                                        <span class="badge bg-light text-dark border">{{ route.time_window}}</span>
+                                    {% endif %}
+
+                                    {% if route.airlines %}
+                                        {% if route.airlines not in ("__NONE__", "__ALL__") %}
+                                            <span class="badge bg-light text-dark border">{{ route.airlines }}</span>
+                                        {% endif %}
+                                    {% endif %}
+
+                                    {% if route.airline_alliance and route.airline_alliance != "__NONE__" %}
+                                        <span class="badge bg-light text-dark border">{{ route.airline_alliance }}</span>
+                                    {% endif %}
+
+                                    {% if route.allowed_stops and route.allowed_stops != "[0, 1, 2]" %}
+                                        <span class="badge bg-light text-dark border">Stops: {{ route.allowed_stops_label }}</span>
+                                    {% endif %}
+
+                                    {% if route.departure_time_min != 0 or route.departure_time_max != 1439 %}
+                                        <span class="badge bg-light text-dark border">Dep. {{ route.departure_time_label }}</span>
+                                    {% endif %}
+
+                                    {% if route.arrival_time_min != 0 or route.arrival_time_max != 1439 %}
+                                        <span class="badge bg-light text-dark border">Arr. {{ route.arrival_time_label }}</span>
+                                    {% endif %}
+
+                                    {% if route.return_date and (route.return_departure_time_min != 0 or route.return_departure_time_max != 1439) %}
+                                        <span class="badge bg-light text-dark border">Return dep. {{ route.return_departure_time_label }}</span>
+                                    {% endif %}
+
+                                    {% if route.return_date and (route.return_arrival_time_min != 0 or route.return_arrival_time_max != 1439) %}
+                                        <span class="badge bg-light text-dark border">Return arr. {{ route.return_arrival_time_label }}</span>
+                                    {% endif %}
+
+                                    <!-- Optional filters render only when saved; otherwise show an explicit empty state. -->
+                                    {% if route.max_stops is none and not route.time_window and (not route.airlines or route.airlines in ("__NONE__", "__ALL__")) and (not route.airline_alliance or route.airline_alliance == "__NONE__") and route.allowed_stops in (none, "[0, 1, 2]") and route.departure_time_min == 0 and route.departure_time_max == 1439 and route.arrival_time_min == 0 and route.arrival_time_max == 1439 and route.return_departure_time_min == 0 and route.return_departure_time_max == 1439 and route.return_arrival_time_min == 0 and route.return_arrival_time_max == 1439 %}
+                                        <span class="text-muted small">None</span>
+                                    {% endif %}
+                                </td>
+
+                          <!-- Latest price -->
+                                <td>
+                                    <!-- A route can exist before the background tracker records its first fare. -->
+                                    {% if route.latest_price %}
+                                        <span class="fs-5 fw-bold text-success">&euro;{{ "%.2f"|format(route.latest_price) }}</span>
+                                    {% else %}
+                                        <span class="text-muted italic small">Pending scrape</span>
+                                    {% endif %}
+                                    <!-- Let the user change or clear the alert threshold after tracking the route. -->
+                                    <form action="/watchlist/update" method="POST" class="mt-2">
+                                        <!-- The route ID tells the server which saved row should be updated. -->
+                                        <label for="target-price-{{ route.id }}" class="form-label small mb-1">Alert below EUR</label>
+                                        <div class="input-group input-group-sm">
+                                            <input id="target-price-{{ route.id }}" name="target_price" type="number" min="1" max="10000" step="0.01" value="{% if route.target_price is not none %}{{ route.target_price }}{% endif %}" placeholder="No target" class="form-control">
+                                            <input type="hidden" name="route_id" value="{{ route.id }}">
+                                            <button type="submit" class="btn btn-outline-secondary">Save</button>
+                                        </div>
+                                    </form>
+                                </td>
+
+                           <!-- Booking link and delete -->
+                                <td class="text_end">
+                                    <div class="d-inline-flex gap-2">
+
+                                    <!-- Display a booking link if available -->
+                                        {% if route.flight_link %}
+                                            <a href="/search?departure={{ route.departure }}&arrival={{ route.arrival }}&outbound_date={{ route.outbound_date }}{% if route.return_date %}&return_date={{ route.return_date }}{% endif %}" class="btn btn-outline-primary btn-sm">
+                                                View Search
+                                            </a>
+                                        {% endif %}
+
+                                    <!-- Form to delete the tracked route with a confirmation prompt -->
+                                        <form action="/watchlist/delete" method="POST" class="d-inline">
+                                            <input type="hidden" name="route_id" value="{{ route.id }}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

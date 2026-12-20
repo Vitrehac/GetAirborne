@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+
+{% block body %}
+    <div>
+        <h2> Track Flight Routes</h2>
+        <form action="/track" method="POST">
+            <div>
+                <label>Departure Airport Code:</label>
+                <input type="text" name="departure" value="{{ departure }}" required>
+            </div>
+            <div>
+                <label>Arrival Airport Code:</label>
+                <input type="text" name="arrival" value="{{ arrival }}" required>
+            </div>
+            <div>
+                <label>Outbound Date:</label>
+                <input type="date" name="outbound_date" value="{{ outbound_date }}" required>
+            </div>
+            <div>
+                <label>Return Date:</label>
+                <input type="date" name="return_date" value="{{ return_date }}">
+            </div>
+            <div>
+                <label>Target Price:</label>
+                <input type="number" name="target_price" value="{{ target_price }}" step="0.01">
+            </div>
+            <button type="submit">Save to Watchlist</button>
+        </form>
+    </div>
+
+{% endblock %}

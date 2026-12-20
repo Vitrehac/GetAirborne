@@ -1,0 +1,375 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg-primary: #0C0C0C;
+    --bg-card: #181818;
+    --border-color: #282828;
+    --text-primary: #F4F4F2;
+    --text-muted: #9E9E9E;
+
+    --brand-accent: #E4572E;
+    --brand-accent-hover: #FF6B4A;
+    --brand-accent-active: #C5441E;
+
+    --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
+/* Global Styles */
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    min-height: 100vh;
+}
+
+/* Keep the user informed while Flask waits for the external flight API. */
+.loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(12, 12, 12, 0.86);
+    color: var(--text-primary);
+}
+
+.loading-overlay[hidden] {
+    display: none;
+}
+
+.loading-panel {
+    min-width: 220px;
+    padding: 2rem;
+    text-align: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+/* Button Styles */
+.btn-primary {
+    background-color: var(--brand-accent) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--brand-accent) !important;
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-primary:hover,
+button[type="submit"]:hover {
+    background-color: var(--brand-accent-hover) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--brand-accent-hover) !important;
+}
+
+.btn-brand {
+    background-color: var(--brand-accent);
+    color: var(--text-primary);
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-brand:hover {
+    background-color: var(--brand-accent-hover);
+    color: var(--text-primary);
+}
+
+/* Card Styles */
+.card {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+/* Table Styles */
+.table {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.table th {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+/* Input Styles */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+textarea {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 4px;
+    padding: 0.5rem;
+    color: var(--text-primary);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Range Input Styles */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--border-color);
+    border-radius: 4px;
+    outline: none;
+    transition: background 0.2s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--brand-accent);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--brand-accent);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.form-check-label,
+label {
+    color: var(--text-primary) !important;
+    font-weight: 500 !important;
+}
+
+.filters-heading {
+    color: var(--brand-accent) !important;
+}
+
+.form-check-input:checked {
+    background-color: var(--brand-accent) !important;
+    border-color: var(--brand-accent) !important;
+}
+
+/* Native Slider Accent */
+input[type="range"] {
+    accent-color: var(--brand-accent) !important;
+}
+
+/* Custom/JS Slider Library Active Tracks */
+.noUi-connect,
+.slider-selection,
+.ui-slider-range,
+.range-track {
+    background-color: var(--brand-accent) !important;
+}
+
+/* Custom/JS Slider Library Handles */
+.noUi-handle,
+.slider-handle {
+    border-color: var(--brand-accent) !important;
+    background-color: var(--bg-card) !important;
+}
+
+/* Form controls */
+.form-control,
+.form-select,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+input[type="number"],
+textarea,
+select {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-primary) !important;
+    border-radius: 8px !important;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(0.8) !important;
+    cursor: pointer !important;
+}
+
+::placeholder,
+.form-control::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 0.8 !important;
+}
+
+.form-select::placeholder,
+input::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 0.8;
+}
+
+.form-control:focus,
+.form-select:focus,
+input:focus,
+select:focus {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--brand-accent) !important;
+    color: var(--text-primary) !important;
+    box-shadow: 0 0 0 0.2rem rgba(228, 87, 46, 0.25);
+}
+
+/* Tables */
+.table,
+.table th,
+.table td {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+    vertical-align: middle;
+}
+
+.table th {
+    font-weight: 600;
+    color: var(--text-muted) !important;
+}
+
+/* Links and utility text */
+a {
+    color: var(--brand-accent) !important;
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--brand-accent-hover) !important;
+    text-decoration: underline;
+}
+
+/* Outline buttons */
+.btn-outline-primary,
+.btn-outline-info,
+.btn-outline-success,
+.btn-outline-warning,
+.btn-outline-danger,
+.btn-outline-secondary,
+.btn-outline-light,
+.btn-outline-dark {
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+small,
+.small,
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+.flight-card,
+.card-body {
+    color: var(--text-primary) !important;
+}
+
+/* Text styles */
+.text-primary,
+.price-display {
+    color: var(--brand-accent) !important;
+}
+
+/* Background styles */
+.bg-white,
+.bg-light,
+.layover-box {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-primary) !important;
+}
+
+/* Header card styles */
+.header-card,
+.header-card h1,
+.header-card h2,
+.header-card h3,
+.header-card h4,
+.header-card span {
+    color: var(--text-primary) !important;
+}
+
+/* Flight card styles */
+.flight-card,
+.flight-card h4,
+.flight-card h5,
+.flight-card p,
+.flight-card span,
+.flight-card div,
+.flight-time,
+.flight-date,
+.airport-code,
+.airport-name,
+.flight-duration,
+.flight-price,
+.flight-details,
+.flight-info,
+.flight-info h5,
+.flight-info p,
+.flight-info span,
+.flight-info div,
+.flight-info .text-muted,
+.flight-info .text-primary,
+.flight-info .price-display {
+    color: var(--text-primary) !important;
+}
+
+/* Muted flight details (e.g. flight duration "13h 55m") */
+.flight-card small,
+.flight-card .text-muted,
+.flight-duration,
+.filter-label {
+    color: var(--text-muted) !important;
+}
+
+/* Slider tracks */
+.slider-selection,
+.slider-track-high,
+.slider-track-low,
+.noUi-connect,
+.ui-slider-range,
+.range-slider .range-track {
+    background: var(--brand-accent) !important;
+}
+
+/* Slider handles */
+.slider-handle,
+.noUi-handle,
+.ui-slider-handle {
+    background-color: var(--brand-accent) !important;
+    border-color: var(--brand-accent) !important;
+}
+
+/* Slider labels */
+.slider-container span,
+.range-values,
+.time-label {
+    color: var(--text-muted) !important;
+}
+
+/* Dark theme for flight stop badges */
+.flight-card .badge,
+.badge {
+    background-color: var(--bg-primary) !important;
+    color: var(--brand-accent) !important;
+    border: 1px solid var(--border-color) !important;
+    font-weight: 600;
+}
